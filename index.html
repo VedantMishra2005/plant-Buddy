@@ -1,0 +1,915 @@
+
+<!DOCTYPE html>
+<html lang="en" x-data="plantBuddyApp()" :class="{ 'dark': darkMode }">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>PlantBuddy | Instant Plant Delivery & Gardening Services in Lucknow</title>
+  <meta name="description" content="PlantBuddy - Order indoor plants, outdoor plants, pots & fertilizers with 25-min delivery. Book expert gardeners instantly. WhatsApp orders available. Lucknow."/>
+  <meta name="keywords" content="plant delivery, indoor plants, outdoor plants, gardener booking, plant care, Lucknow plants, buy plants online, gardening services"/>
+  <meta name="author" content="PlantBuddy"/>
+  <meta property="og:title" content="PlantBuddy | Instant Plant Delivery & Gardening Services"/>
+  <meta property="og:description" content="Order plants & book gardeners in 25 minutes. Premium indoor & outdoor plants delivered to your doorstep."/>
+  <meta property="og:type" content="website"/>
+  <meta property="og:image" content="https://images.unsplash.com/photo-1485955900006-10f4d324d411?q=80&w=1200"/>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: { 50:'#f0fdf4', 100:'#dcfce7', 500:'#22c55e', 600:'#16a34a', 700:'#15803d' }
+          }
+        }
+      }
+    }
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    *{ scroll-behavior:smooth; }
+    body{ font-family:'Inter',sans-serif; }
+
+    /* LOADER */
+    #loader {
+      position:fixed; inset:0; z-index:9999;
+      background:#f0fdf4;
+      display:flex; align-items:center; justify-content:center;
+      flex-direction:column; gap:20px;
+      transition: opacity .6s ease, visibility .6s ease;
+    }
+    .dark #loader { background:#0f172a; }
+    #loader.hidden { opacity:0; visibility:hidden; }
+    .loader-ring {
+      width:64px; height:64px;
+      border:4px solid #dcfce7;
+      border-top-color:#22c55e;
+      border-radius:50%;
+      animation: spin .8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* GLASS */
+    .glass { background:rgba(255,255,255,.75); backdrop-filter:blur(20px); }
+    .dark .glass { background:rgba(15,23,42,.75); }
+
+    .hero-bg {
+      background:
+        radial-gradient(circle at top left,#22c55e22,transparent 30%),
+        radial-gradient(circle at bottom right,#4ade8022,transparent 30%);
+    }
+
+    /* CARD */
+    .card-hover { transition:.35s ease; }
+    .card-hover:hover {
+      transform:translateY(-6px);
+      box-shadow:0 15px 40px rgba(34,197,94,.13);
+    }
+    .dark .card-hover:hover { box-shadow:0 15px 40px rgba(0,0,0,.4); }
+
+    /* PRODUCT CARD glow */
+    .product-card { transition:.35s ease; }
+    .product-card:hover {
+      transform:translateY(-8px);
+      box-shadow:0 20px 50px rgba(34,197,94,.18);
+    }
+    .dark .product-card:hover { box-shadow:0 20px 50px rgba(34,197,94,.1); }
+    .product-card img { transition: transform .7s ease; }
+    .product-card:hover img { transform:scale(1.08); }
+
+    /* GLOW BUTTON */
+    .btn-glow {
+      box-shadow: 0 0 20px rgba(34,197,94,.4);
+      transition: box-shadow .3s ease, transform .2s ease;
+    }
+    .btn-glow:hover {
+      box-shadow: 0 0 35px rgba(34,197,94,.6);
+      transform: translateY(-2px);
+    }
+
+    .line-clamp-1 { overflow:hidden; display:-webkit-box; -webkit-line-clamp:1; -webkit-box-orient:vertical; }
+    .line-clamp-2 { overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+
+    ::-webkit-scrollbar { width:6px; height:6px; }
+    ::-webkit-scrollbar-thumb { background:#22c55e; border-radius:20px; }
+
+    /* TOAST */
+    .toast-enter { animation: toastIn .4s ease forwards; }
+    .toast-exit { animation: toastOut .4s ease forwards; }
+    @keyframes toastIn { from { transform:translateX(120%); opacity:0; } to { transform:translateX(0); opacity:1; } }
+    @keyframes toastOut { from { transform:translateX(0); opacity:1; } to { transform:translateX(120%); opacity:0; } }
+
+    /* TRUST CARDS */
+    .trust-card { transition:.3s ease; }
+    .trust-card:hover { transform:translateY(-4px); }
+
+    /* FLOAT ANIMATION */
+    @keyframes float {
+      0%,100% { transform:translateY(0); }
+      50% { transform:translateY(-12px); }
+    }
+    .float-slow { animation: float 6s ease-in-out infinite; }
+    .float-slow2 { animation: float 8s ease-in-out infinite 2s; }
+
+    /* FADE IN */
+    @keyframes fadeUp {
+      from { opacity:0; transform:translateY(30px); }
+      to { opacity:1; transform:translateY(0); }
+    }
+    .fade-up { animation: fadeUp .7s ease forwards; }
+
+    /* BADGE */
+    .badge-bestseller {
+      background: linear-gradient(135deg,#f59e0b,#ef4444);
+      color:white; font-size:10px; font-weight:800;
+      padding:3px 10px; border-radius:20px;
+      letter-spacing:.5px; text-transform:uppercase;
+    }
+
+    /* INPUT FOCUS GLOW */
+    .input-premium:focus {
+      outline:none;
+      box-shadow: 0 0 0 3px rgba(34,197,94,.25);
+      border-color:#22c55e !important;
+    }
+
+    /* MOBILE BOTTOM BAR */
+    .mobile-bottom-bar {
+      position:fixed; bottom:0; left:0; right:0; z-index:45;
+      display:flex; gap:0;
+      background:white;
+      border-top:1px solid #e2e8f0;
+      padding:12px 16px 20px;
+      padding-bottom:max(20px, env(safe-area-inset-bottom));
+    }
+    .dark .mobile-bottom-bar {
+      background:#0f172a;
+      border-color:#1e293b;
+    }
+
+    /* ORDER MODAL */
+    .order-modal-overlay {
+      position:fixed; inset:0; z-index:60;
+      background:rgba(0,0,0,.5);
+      display:flex; align-items:center; justify-content:center;
+      padding:16px;
+    }
+  </style>
+</head>
+
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white overflow-x-hidden pb-24 md:pb-0">
+
+<!-- PREMIUM LOADER -->
+<div id="loader">
+  <div class="flex flex-col items-center gap-4">
+    <div class="w-14 h-14 rounded-2xl bg-brand-500 flex items-center justify-center shadow-xl shadow-green-500/30">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a10 10 0 0 1 10 10"/><path d="M12 22C6.477 22 2 17.523 2 12"/><path d="m12 8-2 4h4l-2 4"/></svg>
+    </div>
+    <div class="loader-ring"></div>
+    <p class="text-brand-600 font-semibold text-sm">Loading PlantBuddy...</p>
+  </div>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div id="toast-container" class="fixed top-20 right-4 z-[100] flex flex-col gap-3 pointer-events-none" style="max-width:320px"></div>
+
+<!-- NAVBAR -->
+<nav class="fixed top-0 left-0 right-0 z-50 glass border-b border-white/20">
+  <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
+    <a href="#" class="flex items-center gap-2">
+      <div class="w-10 h-10 rounded-xl bg-brand-500 flex items-center justify-center text-white shadow-lg shadow-green-500/30">
+        <i data-lucide="sprout" class="w-5 h-5"></i>
+      </div>
+      <h1 class="font-extrabold text-xl">PlantBuddy</h1>
+    </a>
+
+    <div class="hidden md:flex flex-1 max-w-xl mx-8 relative">
+      <input type="text" x-model="search" placeholder="Search plants, pots, fertilizer..."
+        class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl pl-12 pr-4 py-3 text-sm input-premium border">
+      <i data-lucide="search" class="w-5 h-5 absolute left-4 top-3.5 text-slate-400"></i>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <a href="tel:8429006525"
+         class="flex items-center gap-2 px-3 py-2 rounded-xl bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 font-semibold text-sm">
+        <i data-lucide="phone" class="w-4 h-4"></i>
+        <span class="hidden sm:inline">Call</span>
+      </a>
+      <button @click="darkMode=!darkMode" class="p-2 rounded-xl hover:bg-slate-200 dark:hover:bg-slate-800">
+        <i data-lucide="moon" x-show="!darkMode" class="w-5 h-5"></i>
+        <i data-lucide="sun" x-show="darkMode" class="w-5 h-5"></i>
+      </button>
+      <button @click="cartOpen=true"
+        class="relative bg-slate-900 dark:bg-white text-white dark:text-black px-4 py-2 rounded-2xl flex items-center gap-2 font-semibold text-sm">
+        <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+        <span class="hidden sm:inline">Cart</span>
+        <span class="absolute -top-2 -right-2 bg-brand-500 text-white text-xs w-5 h-5 rounded-full flex items-center justify-center font-bold"
+          x-text="cart.reduce((a,b)=>a+b.quantity,0)"></span>
+      </button>
+    </div>
+  </div>
+</nav>
+
+<!-- MOBILE SEARCH -->
+<div class="md:hidden sticky top-16 z-40 px-4 py-3 bg-white dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800">
+  <div class="relative">
+    <input type="text" x-model="search" placeholder="Search plants, pots, fertilizer..."
+      class="w-full bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl pl-12 pr-4 py-3 text-sm input-premium">
+    <i data-lucide="search" class="w-5 h-5 absolute left-4 top-3.5 text-slate-400"></i>
+  </div>
+</div>
+
+<!-- HERO -->
+<section class="pt-28 md:pt-32 pb-16 md:pb-20 hero-bg relative overflow-hidden">
+  <div class="absolute top-20 left-10 w-40 h-40 bg-green-400/20 blur-3xl rounded-full float-slow"></div>
+  <div class="absolute bottom-10 right-10 w-56 h-56 bg-emerald-400/20 blur-3xl rounded-full float-slow2"></div>
+
+  <div class="max-w-7xl mx-auto px-4 grid lg:grid-cols-2 gap-10 lg:gap-14 items-center">
+    <div class="fade-up">
+      <div class="inline-flex items-center gap-2 bg-green-100 dark:bg-green-900/20 text-brand-600 px-4 py-2 rounded-full text-sm font-semibold mb-6">
+        <span class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></span>
+        25 Min Instant Delivery Available
+      </div>
+
+      <h1 class="text-4xl md:text-5xl lg:text-6xl font-extrabold leading-tight">
+        Plants & Gardening Services
+        <span class="text-brand-500">At Your Doorstep</span>
+      </h1>
+
+      <p class="text-slate-600 dark:text-slate-400 text-base md:text-lg mt-5 leading-relaxed">
+        Order indoor plants, pots, fertilizers or book expert gardeners instantly.
+        If any product is unavailable, simply call or WhatsApp us and we'll arrange delivery.
+      </p>
+
+      <div class="flex flex-wrap gap-3 md:gap-4 mt-7">
+        <a href="#shop" class="px-6 md:px-7 py-3 md:py-4 rounded-2xl bg-brand-500 hover:bg-brand-600 text-white font-bold shadow-xl shadow-green-500/20 btn-glow text-sm md:text-base">
+          Order Plants Now
+        </a>
+        <a href="#services" class="px-6 md:px-7 py-3 md:py-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 font-bold text-sm md:text-base">
+          Book Gardening Service
+        </a>
+      </div>
+
+      <div class="mt-7 flex flex-wrap gap-4 text-sm text-slate-500 dark:text-slate-400">
+        <div class="flex items-center gap-2"><i data-lucide="truck" class="w-4 h-4"></i> Fast Delivery</div>
+        <div class="flex items-center gap-2"><i data-lucide="shield-check" class="w-4 h-4"></i> Verified Gardeners</div>
+        <div class="flex items-center gap-2"><i data-lucide="badge-check" class="w-4 h-4"></i> Premium Plants</div>
+      </div>
+    </div>
+
+    <div class="relative mt-8 lg:mt-0">
+      <img src="https://images.unsplash.com/photo-1485955900006-10f4d324d411?q=80&w=1200&auto=format&fit=crop"
+        class="rounded-[40px] shadow-2xl object-cover h-[360px] md:h-[500px] w-full">
+      <div class="absolute -bottom-5 left-5 glass rounded-3xl p-4 md:p-5 border border-white/20 shadow-xl">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 md:w-12 md:h-12 rounded-2xl bg-brand-500 text-white flex items-center justify-center">
+            <i data-lucide="leaf" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h4 class="font-bold text-sm md:text-base">Nearby Gardeners Available</h4>
+            <p class="text-xs md:text-sm text-slate-500">30 mins arrival</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TRUST STATS -->
+  <div class="max-w-7xl mx-auto px-4 mt-16">
+    <div class="grid grid-cols-3 gap-4">
+      <div class="trust-card glass rounded-2xl md:rounded-3xl p-4 md:p-6 border border-white/30 text-center shadow-lg">
+        <div class="text-2xl md:text-3xl font-extrabold text-brand-500 mb-1">500+</div>
+        <div class="text-xs md:text-sm font-semibold text-slate-600 dark:text-slate-400">Plants Delivered</div>
+      </div>
+      <div class="trust-card glass rounded-2xl md:rounded-3xl p-4 md:p-6 border border-white/30 text-center shadow-lg">
+        <div class="text-2xl md:text-3xl font-extrabold text-brand-500 mb-1">4.9★</div>
+        <div class="text-xs md:text-sm font-semibold text-slate-600 dark:text-slate-400">Customer Rating</div>
+      </div>
+      <div class="trust-card glass rounded-2xl md:rounded-3xl p-4 md:p-6 border border-white/30 text-center shadow-lg">
+        <div class="text-2xl md:text-3xl font-extrabold text-brand-500 mb-1">24×7</div>
+        <div class="text-xs md:text-sm font-semibold text-slate-600 dark:text-slate-400">WhatsApp Support</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CATEGORIES -->
+<section class="max-w-7xl mx-auto px-4 py-12 md:py-16">
+  <div class="flex justify-between items-end mb-7">
+    <div>
+      <h2 class="text-2xl md:text-3xl font-extrabold">Explore Categories</h2>
+      <p class="text-slate-500 mt-2 text-sm md:text-base">Click any category to filter products</p>
+    </div>
+  </div>
+  <div class="grid grid-cols-3 md:grid-cols-3 lg:grid-cols-6 gap-3 md:gap-5">
+    <button @click="activeCategory='plants'; scrollToShop()" class="card-hover bg-white dark:bg-slate-900 rounded-2xl md:rounded-3xl p-4 md:p-5 border border-slate-200 dark:border-slate-800 text-center">
+      <div class="w-12 h-12 md:w-16 md:h-16 rounded-xl md:rounded-2xl bg-green-100 dark:bg-green-900/20 flex items-center justify-center mx-auto mb-3 text-brand-500"><i data-lucide="home" class="w-5 h-5 md:w-6 md:h-6"></i></div>
+      <h4 class="font-bold text-xs md:text-sm">Indoor Plants</h4>
+    </button>
+    <button @click="activeCategory='outdoor'; scrollToShop()" class="card-hover bg-white dark:bg-slate-900 rounded-2xl md:rounded-3xl p-4 md:p-5 border border-slate-200 dark:border-slate-800 text-center">
+      <div class="w-12 h-12 md:w-16 md:h-16 rounded-xl md:rounded-2xl bg-green-100 dark:bg-green-900/20 flex items-center justify-center mx-auto mb-3 text-brand-500"><i data-lucide="sun" class="w-5 h-5 md:w-6 md:h-6"></i></div>
+      <h4 class="font-bold text-xs md:text-sm">Outdoor Plants</h4>
+    </button>
+    <button @click="activeCategory='air'; scrollToShop()" class="card-hover bg-white dark:bg-slate-900 rounded-2xl md:rounded-3xl p-4 md:p-5 border border-slate-200 dark:border-slate-800 text-center">
+      <div class="w-12 h-12 md:w-16 md:h-16 rounded-xl md:rounded-2xl bg-green-100 dark:bg-green-900/20 flex items-center justify-center mx-auto mb-3 text-brand-500"><i data-lucide="wind" class="w-5 h-5 md:w-6 md:h-6"></i></div>
+      <h4 class="font-bold text-xs md:text-sm">Air Purifiers</h4>
+    </button>
+    <button @click="activeCategory='pots'; scrollToShop()" class="card-hover bg-white dark:bg-slate-900 rounded-2xl md:rounded-3xl p-4 md:p-5 border border-slate-200 dark:border-slate-800 text-center">
+      <div class="w-12 h-12 md:w-16 md:h-16 rounded-xl md:rounded-2xl bg-green-100 dark:bg-green-900/20 flex items-center justify-center mx-auto mb-3 text-brand-500"><i data-lucide="flower-2" class="w-5 h-5 md:w-6 md:h-6"></i></div>
+      <h4 class="font-bold text-xs md:text-sm">Pots & Decor</h4>
+    </button>
+    <button @click="activeCategory='soil'; scrollToShop()" class="card-hover bg-white dark:bg-slate-900 rounded-2xl md:rounded-3xl p-4 md:p-5 border border-slate-200 dark:border-slate-800 text-center">
+      <div class="w-12 h-12 md:w-16 md:h-16 rounded-xl md:rounded-2xl bg-green-100 dark:bg-green-900/20 flex items-center justify-center mx-auto mb-3 text-brand-500"><i data-lucide="layers-3" class="w-5 h-5 md:w-6 md:h-6"></i></div>
+      <h4 class="font-bold text-xs md:text-sm">Soil & Fertilizer</h4>
+    </button>
+    <button @click="scrollToServices()" class="card-hover bg-white dark:bg-slate-900 rounded-2xl md:rounded-3xl p-4 md:p-5 border border-slate-200 dark:border-slate-800 text-center">
+      <div class="w-12 h-12 md:w-16 md:h-16 rounded-xl md:rounded-2xl bg-green-100 dark:bg-green-900/20 flex items-center justify-center mx-auto mb-3 text-brand-500"><i data-lucide="scissors" class="w-5 h-5 md:w-6 md:h-6"></i></div>
+      <h4 class="font-bold text-xs md:text-sm">Gardening Services</h4>
+    </button>
+  </div>
+</section>
+
+<!-- SERVICES -->
+<section id="services" class="max-w-7xl mx-auto px-4 py-12 md:py-16">
+  <div class="mb-8 md:mb-10">
+    <h2 class="text-2xl md:text-3xl font-extrabold">On-Demand Care Packages</h2>
+    <p class="text-slate-500 mt-2">Book verified gardeners instantly</p>
+  </div>
+  <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-5 md:gap-6">
+    <template x-for="service in services" :key="service.id">
+      <div class="card-hover bg-white dark:bg-slate-900 rounded-[28px] md:rounded-[30px] p-5 md:p-6 border border-slate-200 dark:border-slate-800">
+        <div class="flex items-start justify-between mb-5">
+          <div class="w-13 h-13 md:w-14 md:h-14 rounded-2xl bg-green-100 dark:bg-green-900/20 text-brand-500 flex items-center justify-center p-3">
+            <i :data-lucide="service.icon" class="w-6 h-6"></i>
+          </div>
+          <span class="bg-green-100 dark:bg-green-900/20 text-green-700 dark:text-green-400 text-xs font-bold px-3 py-1 rounded-full">30 min arrival</span>
+        </div>
+        <h3 class="text-lg md:text-xl font-bold" x-text="service.name"></h3>
+        <p class="text-slate-500 text-sm mt-3" x-text="service.desc"></p>
+        <div class="flex items-center justify-between mt-7">
+          <div>
+            <span class="text-xs text-slate-500">Starting at</span>
+            <h4 class="text-2xl font-extrabold" x-text="'₹'+service.price"></h4>
+          </div>
+          <button @click="openBooking(service)" class="px-5 py-3 rounded-2xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-sm btn-glow">
+            Book Now
+          </button>
+        </div>
+      </div>
+    </template>
+  </div>
+</section>
+
+<!-- SHOP -->
+<section id="shop" class="max-w-7xl mx-auto px-4 py-12 md:py-16">
+  <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-8 md:mb-10">
+    <div>
+      <h2 class="text-2xl md:text-3xl font-extrabold">Instant Store</h2>
+      <p class="text-slate-500 mt-2">Add products to cart & place order directly on WhatsApp</p>
+    </div>
+    <div class="flex gap-2 md:gap-3 overflow-auto pb-1">
+      <button @click="activeCategory='all'" :class="activeCategory==='all'?'bg-brand-500 text-white':'bg-white dark:bg-slate-900'" class="px-4 md:px-5 py-2.5 md:py-3 rounded-2xl border border-slate-200 dark:border-slate-800 font-semibold whitespace-nowrap text-sm">All</button>
+      <button @click="activeCategory='plants'" :class="activeCategory==='plants'?'bg-brand-500 text-white':'bg-white dark:bg-slate-900'" class="px-4 md:px-5 py-2.5 md:py-3 rounded-2xl border border-slate-200 dark:border-slate-800 font-semibold whitespace-nowrap text-sm">Plants</button>
+      <button @click="activeCategory='pots'" :class="activeCategory==='pots'?'bg-brand-500 text-white':'bg-white dark:bg-slate-900'" class="px-4 md:px-5 py-2.5 md:py-3 rounded-2xl border border-slate-200 dark:border-slate-800 font-semibold whitespace-nowrap text-sm">Pots</button>
+      <button @click="activeCategory='soil'" :class="activeCategory==='soil'?'bg-brand-500 text-white':'bg-white dark:bg-slate-900'" class="px-4 md:px-5 py-2.5 md:py-3 rounded-2xl border border-slate-200 dark:border-slate-800 font-semibold whitespace-nowrap text-sm">Soil</button>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-7">
+    <template x-for="product in filteredProducts()" :key="product.id">
+      <div class="product-card bg-white dark:bg-slate-900 rounded-[24px] md:rounded-[30px] overflow-hidden border border-slate-200 dark:border-slate-800 relative">
+
+        <!-- Best Seller badge -->
+        <template x-if="product.bestSeller">
+          <div class="absolute top-3 left-3 z-10">
+            <span class="badge-bestseller">🔥 Best Seller</span>
+          </div>
+        </template>
+
+        <div class="relative h-48 md:h-64 overflow-hidden">
+          <img :src="product.img" :alt="product.name" class="w-full h-full object-cover">
+          <div class="absolute top-3 right-3 bg-white dark:bg-slate-900 px-2.5 py-1 rounded-full text-xs font-bold flex items-center gap-1 shadow">
+            ⭐ <span x-text="product.rating"></span>
+          </div>
+        </div>
+
+        <div class="p-4 md:p-5">
+          <h3 class="font-bold text-sm md:text-lg line-clamp-1" x-text="product.name"></h3>
+          <p class="text-xs md:text-sm text-slate-500 mt-1.5 line-clamp-2" x-text="product.desc"></p>
+          <div class="flex items-center justify-between mt-4 md:mt-6">
+            <span class="text-lg md:text-2xl font-extrabold" x-text="'₹'+product.price"></span>
+            <div class="flex gap-1.5 md:gap-2">
+              <button @click="addToCart(product)"
+                class="bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-white px-2.5 md:px-3 py-2 rounded-xl font-bold text-xs md:text-sm">
+                + Cart
+              </button>
+              <button @click="orderNow(product)"
+                class="bg-brand-500 hover:bg-brand-600 text-white px-2.5 md:px-3 py-2 rounded-xl font-bold text-xs md:text-sm">
+                Order Now
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </template>
+  </div>
+</section>
+
+<!-- WHY US -->
+<section class="max-w-7xl mx-auto px-4 py-12 md:py-16">
+  <div class="bg-gradient-to-r from-green-500 to-emerald-600 rounded-[32px] md:rounded-[40px] p-7 md:p-10 text-white">
+    <div class="text-center mb-9 md:mb-12">
+      <h2 class="text-3xl md:text-4xl font-extrabold">Why Choose PlantBuddy?</h2>
+      <p class="text-white/80 mt-3">Premium plant care & instant gardening support</p>
+    </div>
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-5 md:gap-8">
+      <div class="bg-white/10 backdrop-blur-md rounded-2xl md:rounded-3xl p-5 md:p-6">
+        <i data-lucide="zap" class="w-8 h-8 md:w-10 md:h-10 mb-3"></i>
+        <h4 class="font-bold text-base md:text-xl">Fast Delivery</h4>
+        <p class="text-white/80 text-xs md:text-sm mt-2">Plants delivered in minutes.</p>
+      </div>
+      <div class="bg-white/10 backdrop-blur-md rounded-2xl md:rounded-3xl p-5 md:p-6">
+        <i data-lucide="shield-check" class="w-8 h-8 md:w-10 md:h-10 mb-3"></i>
+        <h4 class="font-bold text-base md:text-xl">Verified Gardeners</h4>
+        <p class="text-white/80 text-xs md:text-sm mt-2">Trusted & skilled professionals.</p>
+      </div>
+      <div class="bg-white/10 backdrop-blur-md rounded-2xl md:rounded-3xl p-5 md:p-6">
+        <i data-lucide="badge-indian-rupee" class="w-8 h-8 md:w-10 md:h-10 mb-3"></i>
+        <h4 class="font-bold text-base md:text-xl">Affordable Pricing</h4>
+        <p class="text-white/80 text-xs md:text-sm mt-2">Transparent pricing, no hidden fees.</p>
+      </div>
+      <div class="bg-white/10 backdrop-blur-md rounded-2xl md:rounded-3xl p-5 md:p-6">
+        <i data-lucide="leaf" class="w-8 h-8 md:w-10 md:h-10 mb-3"></i>
+        <h4 class="font-bold text-base md:text-xl">Plant Experts</h4>
+        <p class="text-white/80 text-xs md:text-sm mt-2">Real guidance for healthy plants.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- REVIEWS -->
+<section class="max-w-7xl mx-auto px-4 py-12 md:py-16">
+  <div class="text-center mb-10 md:mb-12">
+    <h2 class="text-3xl md:text-4xl font-extrabold">Customer Reviews</h2>
+    <p class="text-slate-500 mt-3">Trusted by 500+ Plant Lovers across Lucknow</p>
+    <div class="flex flex-wrap justify-center gap-3 mt-5">
+      <span class="bg-green-100 dark:bg-green-900/20 text-green-700 dark:text-green-400 text-xs font-bold px-4 py-1.5 rounded-full">⚡ Fast delivery in your area</span>
+      <span class="bg-green-100 dark:bg-green-900/20 text-green-700 dark:text-green-400 text-xs font-bold px-4 py-1.5 rounded-full">✅ Verified Gardeners</span>
+      <span class="bg-green-100 dark:bg-green-900/20 text-green-700 dark:text-green-400 text-xs font-bold px-4 py-1.5 rounded-full">💬 Instant WhatsApp Support</span>
+    </div>
+  </div>
+
+  <div class="grid md:grid-cols-3 gap-5 md:gap-6">
+    <div class="card-hover bg-white dark:bg-slate-900 rounded-[28px] md:rounded-[30px] p-6 md:p-7 border border-slate-200 dark:border-slate-800">
+      <div class="flex gap-0.5 mb-4 text-yellow-400 text-lg">★★★★★</div>
+      <p class="text-slate-600 dark:text-slate-400 text-sm leading-relaxed">
+        Maine Snake Plant aur Monstera order kiya tha — dono 22 minutes mein ghar pahunch gaye. Packaging ekdum secure thi, plants bilkul fresh the. PlantBuddy is fantastic!
+      </p>
+      <div class="mt-5 flex items-center gap-3">
+        <img src="https://randomuser.me/api/portraits/men/32.jpg" class="w-11 h-11 rounded-full ring-2 ring-brand-500/30">
+        <div>
+          <h4 class="font-bold text-sm">Rohan Sharma</h4>
+          <div class="flex items-center gap-1.5 mt-0.5">
+            <span class="text-xs text-brand-500 font-semibold">✓ Verified Buyer</span>
+            <span class="text-xs text-slate-400">• Lucknow</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card-hover bg-white dark:bg-slate-900 rounded-[28px] md:rounded-[30px] p-6 md:p-7 border border-slate-200 dark:border-slate-800">
+      <div class="flex gap-0.5 mb-4 text-yellow-400 text-lg">★★★★★</div>
+      <p class="text-slate-600 dark:text-slate-400 text-sm leading-relaxed">
+        Humne balcony garden setup ke liye Half-Day Gardener book kiya. Gardener time pe aaye, poora setup 4 ghante mein perfect kar diya. Price bhi reasonable tha. Highly recommended!
+      </p>
+      <div class="mt-5 flex items-center gap-3">
+        <img src="https://randomuser.me/api/portraits/women/44.jpg" class="w-11 h-11 rounded-full ring-2 ring-brand-500/30">
+        <div>
+          <h4 class="font-bold text-sm">Ananya Verma</h4>
+          <div class="flex items-center gap-1.5 mt-0.5">
+            <span class="text-xs text-brand-500 font-semibold">✓ Verified Customer</span>
+            <span class="text-xs text-slate-400">• Gomti Nagar</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card-hover bg-white dark:bg-slate-900 rounded-[28px] md:rounded-[30px] p-6 md:p-7 border border-slate-200 dark:border-slate-800">
+      <div class="flex gap-0.5 mb-4 text-yellow-400 text-lg">★★★★★</div>
+      <p class="text-slate-600 dark:text-slate-400 text-sm leading-relaxed">
+        Meri Monstera ki leaves yellow ho rahi thi. Emergency Plant Care book kiya — gardener ne 25 minutes mein aake diagnosis ki aur solution bhi diya. Plant ab bilkul healthy hai!
+      </p>
+      <div class="mt-5 flex items-center gap-3">
+        <img src="https://randomuser.me/api/portraits/men/41.jpg" class="w-11 h-11 rounded-full ring-2 ring-brand-500/30">
+        <div>
+          <h4 class="font-bold text-sm">Vikram Singh</h4>
+          <div class="flex items-center gap-1.5 mt-0.5">
+            <span class="text-xs text-brand-500 font-semibold">✓ Premium User</span>
+            <span class="text-xs text-slate-400">• Hazratganj</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer class="bg-slate-900 text-white mt-12 md:mt-16">
+  <div class="max-w-7xl mx-auto px-4 py-12 md:py-14 grid md:grid-cols-4 gap-8 md:gap-10">
+    <div>
+      <div class="flex items-center gap-2 mb-4">
+        <div class="w-10 h-10 rounded-xl bg-brand-500 flex items-center justify-center">
+          <i data-lucide="sprout" class="w-5 h-5"></i>
+        </div>
+        <h3 class="text-xl md:text-2xl font-extrabold">PlantBuddy</h3>
+      </div>
+      <p class="text-slate-400 text-sm leading-relaxed mb-5">Instant plants & gardening services delivered to your doorstep.</p>
+      <div class="flex gap-3">
+        <a href="https://wa.me/918429006525" target="_blank" class="w-10 h-10 rounded-xl bg-green-500 hover:bg-green-600 flex items-center justify-center transition-colors">
+          <i data-lucide="message-circle" class="w-5 h-5"></i>
+        </a>
+        <a href="tel:8429006525" class="w-10 h-10 rounded-xl bg-slate-700 hover:bg-slate-600 flex items-center justify-center transition-colors">
+          <i data-lucide="phone" class="w-5 h-5"></i>
+        </a>
+        <a href="#" class="w-10 h-10 rounded-xl bg-slate-700 hover:bg-slate-600 flex items-center justify-center transition-colors">
+          <i data-lucide="instagram" class="w-5 h-5"></i>
+        </a>
+      </div>
+    </div>
+    <div>
+      <h4 class="font-bold mb-4">Products</h4>
+      <ul class="space-y-2.5 text-slate-400 text-sm">
+        <li class="hover:text-white transition-colors cursor-pointer">Indoor Plants</li>
+        <li class="hover:text-white transition-colors cursor-pointer">Outdoor Plants</li>
+        <li class="hover:text-white transition-colors cursor-pointer">Pots & Decor</li>
+        <li class="hover:text-white transition-colors cursor-pointer">Fertilizers</li>
+        <li class="hover:text-white transition-colors cursor-pointer">Garden Tools</li>
+      </ul>
+    </div>
+    <div>
+      <h4 class="font-bold mb-4">Services</h4>
+      <ul class="space-y-2.5 text-slate-400 text-sm">
+        <li class="hover:text-white transition-colors cursor-pointer">Plant Trimming</li>
+        <li class="hover:text-white transition-colors cursor-pointer">Repotting</li>
+        <li class="hover:text-white transition-colors cursor-pointer">Garden Setup</li>
+        <li class="hover:text-white transition-colors cursor-pointer">Emergency Care</li>
+        <li class="hover:text-white transition-colors cursor-pointer">Full-Day Gardener</li>
+      </ul>
+    </div>
+    <div>
+      <h4 class="font-bold mb-4">Contact</h4>
+      <div class="space-y-3 text-slate-400 text-sm">
+        <p class="flex items-center gap-2"><i data-lucide="phone" class="w-4 h-4 text-brand-500"></i> 8429006525</p>
+        <p class="flex items-center gap-2"><i data-lucide="message-circle" class="w-4 h-4 text-brand-500"></i> WhatsApp Orders Available</p>
+        <p class="flex items-center gap-2"><i data-lucide="clock" class="w-4 h-4 text-brand-500"></i> 24×7 Support</p>
+      </div>
+      <a href="https://wa.me/918429006525?text=Hello%20PlantBuddy%2C%20I%20need%20help"
+         target="_blank"
+         class="mt-5 inline-flex items-center gap-2 bg-green-500 hover:bg-green-600 text-white px-4 py-2.5 rounded-xl font-semibold text-sm transition-colors">
+        <i data-lucide="message-circle" class="w-4 h-4"></i> Chat on WhatsApp
+      </a>
+    </div>
+  </div>
+  <div class="border-t border-slate-800 py-5 text-center text-slate-500 text-sm">
+    © 2026 PlantBuddy. All rights reserved. | Made with 🌿 for plant lovers
+  </div>
+</footer>
+
+<!-- CART DRAWER -->
+<div x-show="cartOpen" x-transition class="fixed inset-0 z-50" style="display:none">
+  <div class="absolute inset-0 bg-black/50" @click="cartOpen=false"></div>
+  <div class="absolute right-0 top-0 h-full w-full max-w-md bg-white dark:bg-slate-900 p-5 md:p-6 overflow-auto">
+    <div class="flex items-center justify-between mb-7">
+      <h2 class="text-2xl font-extrabold">Your Cart</h2>
+      <button @click="cartOpen=false" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+    </div>
+
+    <!-- EMPTY CART -->
+    <template x-if="cart.length===0">
+      <div class="text-center py-16">
+        <div class="w-20 h-20 rounded-3xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center mx-auto mb-4">
+          <i data-lucide="shopping-bag" class="w-10 h-10 text-slate-300"></i>
+        </div>
+        <h3 class="mt-3 text-xl font-bold">Your cart is empty</h3>
+        <p class="text-slate-500 text-sm mt-2">Add some plants to get started!</p>
+        <button @click="cartOpen=false; scrollToShop()"
+          class="mt-6 px-6 py-3 bg-brand-500 hover:bg-brand-600 text-white font-bold rounded-2xl text-sm btn-glow">
+          Start Shopping
+        </button>
+      </div>
+    </template>
+
+    <div class="space-y-4">
+      <template x-for="item in cart" :key="item.id">
+        <div class="flex gap-3 bg-slate-100 dark:bg-slate-800 p-4 rounded-3xl">
+          <img :src="item.img" class="w-18 h-18 md:w-20 md:h-20 rounded-2xl object-cover flex-shrink-0" style="width:72px;height:72px">
+          <div class="flex-1 min-w-0">
+            <h4 class="font-bold line-clamp-1 text-sm md:text-base" x-text="item.name"></h4>
+            <p class="text-brand-500 font-bold mt-1 text-sm" x-text="'₹'+item.price"></p>
+            <div class="flex items-center gap-2 mt-3">
+              <button @click="decreaseQty(item)" class="w-8 h-8 rounded-full bg-white dark:bg-slate-900 font-bold text-lg flex items-center justify-center hover:bg-slate-50">-</button>
+              <span class="font-bold text-sm w-6 text-center" x-text="item.quantity"></span>
+              <button @click="item.quantity++" class="w-8 h-8 rounded-full bg-white dark:bg-slate-900 font-bold text-lg flex items-center justify-center hover:bg-slate-50">+</button>
+              <span class="ml-auto text-sm font-semibold text-slate-500" x-text="'₹'+(item.price*item.quantity)"></span>
+            </div>
+          </div>
+        </div>
+      </template>
+    </div>
+
+    <div x-show="cart.length>0" class="mt-7 border-t border-slate-200 dark:border-slate-800 pt-5">
+      <div class="flex items-center justify-between mb-5">
+        <h4 class="text-lg font-bold">Total</h4>
+        <h4 class="text-3xl font-extrabold text-brand-500">₹<span x-text="cartTotal()"></span></h4>
+      </div>
+      <button @click="placeOrder()" class="w-full bg-brand-500 hover:bg-brand-600 text-white py-4 rounded-2xl font-bold text-base btn-glow">
+        Order on WhatsApp 📱
+      </button>
+      <p class="text-xs text-slate-500 text-center mt-3">Plant names, quantities & total will be sent</p>
+    </div>
+  </div>
+</div>
+
+<!-- BOOKING MODAL -->
+<div x-show="bookingModal" x-transition class="fixed inset-0 z-50 flex items-center justify-center p-4" style="display:none">
+  <div class="absolute inset-0 bg-black/50" @click="bookingModal=false"></div>
+  <div class="relative bg-white dark:bg-slate-900 rounded-[32px] p-6 md:p-7 w-full max-w-xl max-h-[90vh] overflow-auto">
+    <button @click="bookingModal=false" class="absolute top-5 right-5 p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800">
+      <i data-lucide="x" class="w-5 h-5"></i>
+    </button>
+    <h2 class="text-2xl md:text-3xl font-extrabold mb-1">Book Gardening Service</h2>
+    <p class="text-slate-500 text-sm mb-6">Fill details — booking will go directly to WhatsApp</p>
+
+    <form @submit.prevent="submitBooking()" class="space-y-4">
+      <div>
+        <label class="font-semibold text-sm block mb-2">Service</label>
+        <input type="text" x-model="booking.service" readonly class="w-full bg-slate-100 dark:bg-slate-800 rounded-2xl p-4 text-sm font-semibold">
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="font-semibold text-sm block mb-2">Your Name *</label>
+          <input type="text" x-model="booking.name" required placeholder="Rahul Kumar" class="w-full bg-slate-100 dark:bg-slate-800 rounded-2xl p-4 text-sm input-premium border border-transparent">
+        </div>
+        <div>
+          <label class="font-semibold text-sm block mb-2">Phone Number *</label>
+          <input type="tel" x-model="booking.phone" required placeholder="9876543210" class="w-full bg-slate-100 dark:bg-slate-800 rounded-2xl p-4 text-sm input-premium border border-transparent">
+        </div>
+      </div>
+      <div>
+        <label class="font-semibold text-sm block mb-2">Delivery Address *</label>
+        <textarea x-model="booking.location" required placeholder="House no, Street, Area, City..." rows="3" class="w-full bg-slate-100 dark:bg-slate-800 rounded-2xl p-4 text-sm resize-none input-premium border border-transparent"></textarea>
+      </div>
+      <div>
+        <label class="font-semibold text-sm block mb-2">Preferred Time Slot</label>
+        <select x-model="booking.slot" class="w-full bg-slate-100 dark:bg-slate-800 rounded-2xl p-4 text-sm input-premium border border-transparent">
+          <option>Instant (30 mins)</option>
+          <option>Morning (8am - 12pm)</option>
+          <option>Afternoon (12pm - 4pm)</option>
+          <option>Evening (4pm - 8pm)</option>
+        </select>
+      </div>
+      <button type="submit" class="w-full bg-brand-500 hover:bg-brand-600 text-white py-4 rounded-2xl font-bold text-base mt-2 btn-glow">
+        Confirm Booking on WhatsApp 📱
+      </button>
+    </form>
+  </div>
+</div>
+
+<!-- ORDER CUSTOMER DETAILS MODAL -->
+<div x-show="orderModal" x-transition class="fixed inset-0 z-[60] flex items-center justify-center p-4" style="display:none">
+  <div class="absolute inset-0 bg-black/60" @click="orderModal=false"></div>
+  <div class="relative bg-white dark:bg-slate-900 rounded-[32px] p-6 md:p-7 w-full max-w-md shadow-2xl">
+    <button @click="orderModal=false" class="absolute top-5 right-5 p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800">
+      <i data-lucide="x" class="w-5 h-5"></i>
+    </button>
+    <div class="w-14 h-14 rounded-2xl bg-green-100 dark:bg-green-900/20 flex items-center justify-center mb-4 text-brand-500">
+      <i data-lucide="package" class="w-7 h-7"></i>
+    </div>
+    <h2 class="text-2xl font-extrabold mb-1">Delivery Details</h2>
+    <p class="text-slate-500 text-sm mb-6">Enter your details to complete the order on WhatsApp</p>
+
+    <form @submit.prevent="sendOrderToWhatsApp()" class="space-y-4">
+      <div>
+        <label class="font-semibold text-sm block mb-2">Your Name *</label>
+        <input type="text" x-model="orderDetails.name" required placeholder="Rahul Kumar" class="w-full bg-slate-100 dark:bg-slate-800 rounded-2xl p-4 text-sm input-premium border border-transparent">
+      </div>
+      <div>
+        <label class="font-semibold text-sm block mb-2">Phone Number *</label>
+        <input type="tel" x-model="orderDetails.phone" required placeholder="9876543210" class="w-full bg-slate-100 dark:bg-slate-800 rounded-2xl p-4 text-sm input-premium border border-transparent">
+      </div>
+      <div>
+        <label class="font-semibold text-sm block mb-2">Delivery Address *</label>
+        <textarea x-model="orderDetails.address" required placeholder="House no, Street, Area, City..." rows="3" class="w-full bg-slate-100 dark:bg-slate-800 rounded-2xl p-4 text-sm resize-none input-premium border border-transparent"></textarea>
+      </div>
+      <button type="submit" class="w-full bg-brand-500 hover:bg-brand-600 text-white py-4 rounded-2xl font-bold text-base btn-glow">
+        Send Order on WhatsApp 📱
+      </button>
+    </form>
+  </div>
+</div>
+
+<!-- FLOATING WHATSAPP -->
+<a href="https://wa.me/918429006525?text=Hello%20PlantBuddy" target="_blank"
+  class="fixed bottom-24 md:bottom-6 right-4 md:right-6 z-40 bg-green-500 hover:bg-green-600 text-white w-14 h-14 md:w-16 md:h-16 rounded-full flex items-center justify-center shadow-2xl shadow-green-500/40 btn-glow">
+  <i data-lucide="message-circle" class="w-6 h-6 md:w-7 md:h-7"></i>
+</a>
+
+<!-- MOBILE BOTTOM ACTION BAR -->
+<div class="mobile-bottom-bar md:hidden">
+  <a href="tel:8429006525" class="flex-1 flex items-center justify-center gap-2 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-white font-bold py-3.5 rounded-2xl mr-2 text-sm">
+    <i data-lucide="phone" class="w-4 h-4 text-brand-500"></i> Call Us
+  </a>
+  <a href="https://wa.me/918429006525?text=Hello%20PlantBuddy" target="_blank"
+     class="flex-1 flex items-center justify-center gap-2 bg-green-500 hover:bg-green-600 text-white font-bold py-3.5 rounded-2xl text-sm btn-glow">
+    <i data-lucide="message-circle" class="w-4 h-4"></i> WhatsApp
+  </a>
+</div>
+
+<script>
+function plantBuddyApp(){
+  return {
+    darkMode: false,
+    cartOpen: false,
+    bookingModal: false,
+    orderModal: false,
+    search: '',
+    activeCategory: 'all',
+    cart: [],
+    pendingOrderProduct: null, // for single product order now
+
+    orderDetails: { name:'', phone:'', address:'' },
+
+    booking: { service:'', price:0, name:'', phone:'', location:'', slot:'Instant (30 mins)' },
+
+    services:[
+      { id:1, name:'Plant Trimming', price:199, icon:'scissors', desc:'Professional trimming & shaping of your plants' },
+      { id:2, name:'Emergency Plant Care', price:299, icon:'heart-pulse', desc:'SOS treatment for sick or dying plants' },
+      { id:3, name:'Home Garden Setup', price:799, icon:'sparkles', desc:'Complete balcony or terrace garden setup' },
+      { id:4, name:'Half-Day Gardener', price:449, icon:'user-check', desc:'4 hours of professional gardening assistance' },
+      { id:5, name:'Full-Day Gardener', price:799, icon:'users', desc:'8 hours of complete professional gardening support' }
+    ],
+
+    products:[
+      { id:1, name:'Snake Plant', category:'plants', price:249, rating:'4.8', bestSeller:true, desc:'Best air purifying indoor plant, very low maintenance', img:'https://images.unsplash.com/photo-1596547609652-9cf5d8d76921?q=80&w=800&auto=format&fit=crop' },
+      { id:2, name:'Monstera Plant', category:'plants', price:499, rating:'4.9', bestSeller:true, desc:'Premium aesthetic tropical indoor plant', img:'https://images.unsplash.com/photo-1614594975525-e45190c55d0b?q=80&w=800&auto=format&fit=crop' },
+      { id:3, name:'Aloe Vera', category:'plants', price:149, rating:'4.7', bestSeller:false, desc:'Medicinal & air purifying succulent plant', img:'https://images.unsplash.com/photo-1567696153798-9111f9cd3d0d?q=80&w=800&auto=format&fit=crop' },
+      { id:4, name:'Money Plant', category:'plants', price:99, rating:'4.8', bestSeller:true, desc:'Lucky trailing plant, perfect for home & office', img:'https://images.unsplash.com/photo-1593691509543-c55fb32e9c8d?q=80&w=800&auto=format&fit=crop' },
+      { id:5, name:'ZZ Plant', category:'plants', price:349, rating:'4.9', bestSeller:false, desc:'Ultra low maintenance glossy indoor plant', img:'https://images.unsplash.com/photo-1501004318641-b39e6451bec6?q=80&w=800&auto=format&fit=crop' },
+      { id:6, name:'Ceramic Pot', category:'pots', price:199, rating:'4.7', bestSeller:false, desc:'Premium designer ceramic pot with drainage hole', img:'https://images.unsplash.com/photo-1485955900006-10f4d324d411?q=80&w=800&auto=format&fit=crop' },
+      { id:7, name:'Self Watering Pot', category:'pots', price:349, rating:'4.8', bestSeller:true, desc:'Smart pot with built-in water reservoir', img:'https://images.unsplash.com/photo-1622372738946-62e02505feb3?q=80&w=800&auto=format&fit=crop' },
+      { id:8, name:'Organic Soil Mix', category:'soil', price:149, rating:'4.6', bestSeller:false, desc:'Premium nutrient-rich potting soil mix', img:'https://images.unsplash.com/photo-1466692476868-aef1dfb1e735?q=80&w=800&auto=format&fit=crop' },
+      { id:9, name:'Cocopeat Soil', category:'soil', price:129, rating:'4.7', bestSeller:false, desc:'Eco-friendly coir-based growing medium', img:'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?q=80&w=800&auto=format&fit=crop' },
+      { id:10, name:'Garden Tools Kit', category:'soil', price:299, rating:'4.5', bestSeller:false, desc:'Complete 5-piece essential gardening tools set', img:'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?q=80&w=800&auto=format&fit=crop' }
+    ],
+
+    filteredProducts(){
+      return this.products.filter(p=>{
+        const cat = this.activeCategory==='all' || p.category===this.activeCategory;
+        const srch = p.name.toLowerCase().includes(this.search.toLowerCase());
+        return cat && srch;
+      });
+    },
+
+    addToCart(product){
+      let existing = this.cart.find(i=>i.id===product.id);
+      if(existing){ existing.quantity++; }
+      else{ this.cart.push({...product, quantity:1}); }
+      this.showToast('🌿 '+product.name+' added to cart!', 'success');
+    },
+
+    decreaseQty(item){
+      if(item.quantity>1){ item.quantity--; }
+      else{ this.cart=this.cart.filter(i=>i.id!==item.id); }
+    },
+
+    cartTotal(){
+      return this.cart.reduce((acc,item)=> acc+(item.price*item.quantity), 0);
+    },
+
+    // Show order details modal before whatsapp
+    placeOrder(){
+      if(this.cart.length===0){
+        this.showToast('Please add items to cart first!','error');
+        return;
+      }
+      this.pendingOrderProduct = null;
+      this.orderDetails = {name:'',phone:'',address:''};
+      this.cartOpen=false;
+      this.orderModal=true;
+    },
+
+    orderNow(product){
+      this.pendingOrderProduct = product;
+      this.orderDetails = {name:'',phone:'',address:''};
+      this.orderModal=true;
+    },
+
+    sendOrderToWhatsApp(){
+      const d = this.orderDetails;
+      let message = `🌿 *New PlantBuddy Order* %0A%0A`;
+      message += `👤 *Customer Details:* %0A`;
+      message += `Name: ${d.name} %0A`;
+      message += `Phone: ${d.phone} %0A`;
+      message += `Address: ${d.address} %0A%0A`;
+      message += `━━━━━━━━━━━━━━━ %0A`;
+      message += `📦 *Order Details:* %0A%0A`;
+
+      if(this.pendingOrderProduct){
+        const p = this.pendingOrderProduct;
+        message += `*Product:* ${p.name} %0A`;
+        message += `*Category:* ${p.category} %0A`;
+        message += `*Description:* ${p.desc} %0A%0A`;
+        message += `━━━━━━━━━━━━━━━ %0A`;
+        message += `💰 *Amount to Pay: ₹${p.price}* %0A%0A`;
+      } else {
+        this.cart.forEach((item,i)=>{
+          message += `*${i+1}. ${item.name}* %0A`;
+          message += `   Qty: ${item.quantity} | Price: ₹${item.price} | Subtotal: ₹${item.price*item.quantity} %0A%0A`;
+        });
+        message += `━━━━━━━━━━━━━━━ %0A`;
+        message += `🧾 *Total Amount: ₹${this.cartTotal()}* %0A%0A`;
+      }
+      message += `📞 Ordered from PlantBuddy website`;
+
+      window.open(`https://wa.me/918429006525?text=${message}`,'_blank');
+      this.orderModal=false;
+      this.showToast('✅ Order sent to WhatsApp!','success');
+      if(!this.pendingOrderProduct){ this.cart=[]; }
+      this.pendingOrderProduct=null;
+    },
+
+    openBooking(service){
+      this.booking.service=service.name;
+      this.booking.price=service.price;
+      this.booking.name=''; this.booking.phone='';
+      this.booking.location=''; this.booking.slot='Instant (30 mins)';
+      this.bookingModal=true;
+    },
+
+    submitBooking(){
+      let message = `🌿 *New Gardening Service Booking* %0A%0A`;
+      message += `━━━━━━━━━━━━━━━ %0A`;
+      message += `🛠 *Service:* ${this.booking.service} %0A`;
+      message += `💰 *Amount:* ₹${this.booking.price} %0A%0A`;
+      message += `━━━━━━━━━━━━━━━ %0A`;
+      message += `👤 *Customer Details:* %0A`;
+      message += `Name: ${this.booking.name} %0A`;
+      message += `Phone: ${this.booking.phone} %0A`;
+      message += `Location: ${this.booking.location} %0A`;
+      message += `⏰ Time Slot: ${this.booking.slot} %0A%0A`;
+      message += `📞 Booking from PlantBuddy website`;
+
+      window.open(`https://wa.me/918429006525?text=${message}`,'_blank');
+      this.bookingModal=false;
+      this.showToast('✅ Booking sent to WhatsApp!','success');
+      this.booking.name=''; this.booking.phone='';
+      this.booking.location=''; this.booking.slot='Instant (30 mins)';
+    },
+
+    showToast(message, type='success'){
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const bgColor = type==='success' ? 'bg-green-500' : type==='error' ? 'bg-red-500' : 'bg-slate-800';
+      toast.className = `toast-enter pointer-events-auto ${bgColor} text-white px-5 py-3.5 rounded-2xl shadow-2xl text-sm font-semibold flex items-center gap-3`;
+      toast.innerHTML = `<span>${message}</span>`;
+      container.appendChild(toast);
+      setTimeout(()=>{
+        toast.classList.remove('toast-enter');
+        toast.classList.add('toast-exit');
+        setTimeout(()=>toast.remove(), 400);
+      }, 3000);
+    },
+
+    scrollToShop(){
+      document.getElementById('shop').scrollIntoView({behavior:'smooth'});
+    },
+    scrollToServices(){
+      document.getElementById('services').scrollIntoView({behavior:'smooth'});
+    }
+  }
+}
+
+// LOADER
+window.addEventListener('load',()=>{
+  setTimeout(()=>{
+    const loader = document.getElementById('loader');
+    loader.classList.add('hidden');
+  }, 800);
+});
+
+document.addEventListener('DOMContentLoaded',()=>{ lucide.createIcons(); });
+document.addEventListener('alpine:init',()=>{
+  setTimeout(()=>{ lucide.createIcons(); }, 500);
+});
+document.addEventListener('alpine:initialized',()=>{
+  setTimeout(()=>{ lucide.createIcons(); }, 200);
+});
+</script>
+</body>
+</html>
