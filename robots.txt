@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://vedantmishra2005.github.io/plant-Buddy/sitemap.xml
